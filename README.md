@@ -1,36 +1,62 @@
 # Brain Tumor Detection and Classification
 
-Research-oriented Python project for four-class brain MRI image classification (glioma, meningioma, no tumor and pituitary tumor). Refactored from the original experimental Colab notebook with AI-assisted cleanup. Retains the two CNN architectures, original preprocessing, validation-based logistic-regression stacking and Grad-CAM++ explanation method. The local demo is not a medical device or diagnostic service.
+A Python-based research project for classifying brain MRI images into four categories: glioma, meningioma, pituitary tumor and no tumor. It combines EfficientNet-B0 and ResNet-50 through a logistic regression stacking ensemble, with Grad-CAM++ for visual model explanations and a local FastAPI research dashboard.
 
-## Workflow
+## Features
+
+- Source-aware MRI dataset preparation, byte-identical duplicate removal and seeded train/validation/test splitting.
+- Image preprocessing, augmentation and weighted CNN training.
+- Eight-feature probability stacking using validation data.
+- Classification reports, confusion matrices, ROC/AUC, dataset-wise metrics and inference latency analysis.
+- Layer-wise Grad-CAM++, attention overlays, texture measurements and exploratory occlusion analysis.
+- Interactive browser dashboard with image upload, individual model predictions, ensemble scores and printable research reports.
+
+## Architecture
 
 ```mermaid
 flowchart LR
- A[Authorized MRI datasets] --> B[Deduplicate and split]
- B --> C[EfficientNet-B0]
- B --> D[ResNet-50]
- C --> E[8 probability features]
- D --> E
- E --> F[Logistic regression]
- F --> G[Four-class prediction]
- D --> H[Grad-CAM++ attention]
+    A[MRI datasets] --> B[Preprocessing and split]
+    B --> C[EfficientNet-B0]
+    B --> D[ResNet-50]
+    C --> E[Eight probability features]
+    D --> E
+    E --> F[Logistic regression]
+    F --> G[Four-class prediction]
+    C --> H[Grad-CAM++]
+    D --> H
+    G --> I[Research dashboard]
+    H --> I
 ```
 
-## Repository layout
+## Technologies
 
-- `notebooks/Brain_Tumor_Classification.ipynb`: clean notebook walkthrough, training, evaluation and optional explainability.
-- `src/prepare_data.py`: source-aware merging, byte-identical deduplication and seeded image-level splitting.
-- `src/pipeline.py`: training, checkpoint loading, stacking, evaluation and per-source accuracy.
-- `src/explain.py`: both CNNs’ Grad-CAM++ layer analysis, preprocessing and exploratory image measurements.
-- `src/research.py`: source metrics, ROC/confusion plots, coefficients, entropy and latency.
-- `app/`: local FastAPI and HTML demonstration; no public tunnels or remote services.
-- `results/recorded_metrics.csv`: historical aggregate results transcribed from saved notebook outputs, not newly reproduced results.
+Python, PyTorch, torchvision, scikit-learn, NumPy, OpenCV, scikit-image, Matplotlib, Seaborn, Jupyter Notebook, FastAPI, HTML, CSS and JavaScript.
 
-## Dataset and setup
+## Repository structure
 
-The original notebook names Kaggle Brain Tumor MRI Dataset (`masoudnickparvar/brain-tumor-mri-dataset`), BRISC 2025 (`briscdataset/brisc2025`) and a Mendeley Epic/CSCR Hospital dataset. The exact Mendeley record identifier/version should be confirmed before publication. Obtain each dataset yourself under its terms. Do not commit data, personal information, credentials or checkpoints. The original data and checkpoint files are not included. The merged dataset must contain all four classes; an individual source root may contain fewer. The recognized class folders are: `glioma`, `meningioma`, `notumor`, `pituitary` (common no-tumor spellings are normalized during preparation).
+| Path | Purpose |
+|---|---|
+| `src/prepare_data.py` | Dataset merging, deduplication and splitting |
+| `src/pipeline.py` | CNN training, stacking, checkpoint loading and evaluation |
+| `src/explain.py` | Grad-CAM++ and exploratory image analysis |
+| `src/research.py` | ROC, source metrics, coefficients, entropy and latency |
+| `app/main.py` | Local FastAPI backend |
+| `app/index.html` | Interactive research dashboard |
+| `notebooks/` | Training and evaluation notebook |
+| `results/` | Recorded aggregate experimental results |
+| `models/README.md` | Required local model artifacts |
+| `docs/source_coverage.md` | Mapping between the original experiments and implementation |
+| `requirements.txt` | Python dependencies |
 
-Python 3.10–3.12 recommended; install compatible PyTorch/torchvision builds for your CPU or GPU. Run from the repository root:
+## Datasets and preprocessing
+
+The original experiments used the Kaggle Brain Tumor MRI Dataset (`masoudnickparvar/brain-tumor-mri-dataset`), BRISC 2025 (`briscdataset/brisc2025`) and a Mendeley Epic/CSCR Hospital dataset. Confirm the exact Mendeley record and version before attempting to reproduce the original experiments. Obtain authorized copies under their respective terms.
+
+The training pipeline resizes images to 224 × 224, uses training-only horizontal flips and rotations, and normalizes images with the original mean and standard deviation. The dataset is split using seed 42, approximately 80:10:10. Both CNNs use weighted cross-entropy and Adam optimization; the stacking learner is fitted on validation probabilities.
+
+## Getting started
+
+Python 3.10–3.12 is recommended. Install PyTorch and torchvision builds appropriate for your CPU or GPU. From the repository root:
 
 ```bash
 python -m venv .venv
@@ -40,21 +66,27 @@ python -m src.prepare_data --kaggle data/raw/kaggle/Training data/raw/kaggle/Tes
 python -m src.pipeline --data data/final_split --models models --epochs 15
 ```
 
-Adapt the example directories to the downloaded layout. Alternatively, supply an existing authorized split with `train`, `val`, and `test` folders and the four class folders inside each. Use `--reuse-models` only with trusted checkpoints matching the expected metadata and class order; it refits the stacking learner on validation probabilities. Training uses pretrained ImageNet weights (download required), 224 × 224 images, original normalization, weighted cross-entropy, Adam at 1e-4, 15 epochs and seed 42. The validation split serves both checkpoint selection and meta-learner fitting; an independent stacking split or out-of-fold training is preferable for a stronger research protocol.
+Adjust the input directories to match your downloaded datasets. Alternatively, supply an existing authorized split containing `train`, `val` and `test` directories, each with the four class folders: `glioma`, `meningioma`, `notumor` and `pituitary`. The merged dataset must contain all four classes; individual sources may contain fewer.
 
-To open the notebook, start Jupyter from the repository root and open `notebooks/Brain_Tumor_Classification.ipynb`. Set `MRI_DATA_DIR` or edit the notebook configuration.
+The training command uses pretrained ImageNet weights, which may require a download. Use `--reuse-models` only with trusted checkpoints matching the class order and preprocessing metadata. This option refits the stacking learner on validation features. See `models/README.md` for the artifact format.
 
-## Local web demo
+For notebook-based experiments, launch Jupyter from the repository root and open `notebooks/Brain_Tumor_Classification.ipynb`. Set `MRI_DATA_DIR` if needed.
 
-The dashboard can start without model artifacts, but inference requires all three artifacts. After training has created them:
+## Local dashboard
+
+After training or installing compatible trusted model artifacts:
 
 ```bash
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8765
 ```
 
-Open `http://127.0.0.1:8765`. Only use authorized de-identified JPEG/PNG samples. The demo does not persist images in application code, but the surrounding server and OS may use temporary files. Do not expose it publicly: it is not a production service and has no authentication or request-rate limits. The local API restricts hosts and cross-origin requests and bounds upload sizes; these controls do not make it safe for public deployment. The ResNet Grad-CAM++ overlay explains the ResNet-predicted class, not the entire ensemble.
+Open `http://127.0.0.1:8765` in a browser. Upload an authorized, de-identified JPEG or PNG image (up to 8 MiB).
 
-## Historical experiment results
+The dashboard displays predictions from both CNNs and the ensemble, class scores, prediction entropy, confidence gap, eight layer-wise attention maps, CLAHE and edge visualizations, GLCM texture statistics, attention coverage and exploratory occlusion results. Reports can be saved using the browser's print-to-PDF feature.
+
+The dashboard can open without model artifacts, but inference is disabled until all three required artifacts are available.
+
+## Recorded experimental results
 
 | Model | Best validation accuracy | Test accuracy |
 |---|---:|---:|
@@ -62,14 +94,14 @@ Open `http://127.0.0.1:8765`. Only use authorized de-identified JPEG/PNG samples
 | ResNet-50 | 99.22% | 98.66% |
 | Stacking ensemble | — | 99.15% |
 
-The original saved notebook reported 1,413 test images and an ensemble sequential CPU inference mean of 299.95 ms. These figures refer to historical runs only; the cleaned pipeline has not retrained the models. Revised merge handling and deterministic file ordering can change the split and results. Earlier notebook dataset counts were inconsistent; no claim is made that the original split has been reproduced.
+The original notebook recorded 1,413 test images and a mean sequential ensemble CPU inference latency of 299.95 ms. The `results/` directory contains historical aggregate values, including source-level performance, split counts, entropy, latency and meta-learner coefficients. These are saved experiment results, not newly reproduced measurements. The revised merge procedure may produce a different split, and some earlier notebook counts were inconsistent.
 
-## Limitations and publication
+## Research limitations and responsible use
 
-Byte-identical deduplication is not patient-level or near-duplicate separation. Dataset overlap, patient identifiers, external clinical validation and confidence calibration need further investigation. Model scores are not calibrated clinical probabilities; Grad-CAM++ is not verified segmentation. Unvalidated grade, tumor-size, location and treatment recommendations from the experimental interface were excluded. Original raw notebook outputs, personal paths and tunneling configuration are not published. Review dataset licenses, research/conference restrictions and confirm coauthor permission and attribution before publishing. No third-party code or dataset license is granted by this repository. Do not commit newly executed notebook outputs, local images, private paths or model artifacts. Clear notebook outputs and review staged changes before every push. Individual contributions should be described accurately.
+- This is a research demonstration, not a medical device or clinical diagnostic service. Model scores are not calibrated clinical probabilities, and attention maps are not validated tumor segmentations.
+- Byte-identical deduplication does not ensure patient-level or near-duplicate separation. Independent clinical validation and an independent stacking split or out-of-fold training would strengthen the evaluation.
+- The repository provides source code, not MRI datasets or trained model weights. Actual MRI inference requires authorized training data or compatible trusted artifacts.
+- Run the dashboard locally. It is not a production service and has no application authentication or request-rate limiting. The operating system and server may use temporary upload files.
+- Keep datasets, credentials, checkpoints and notebook outputs containing private information out of version control.
 
-## Expanded research and frontend coverage
-
-The complete refactor adds the original ROC plots, per-source accuracy/F1/AUC, coefficient export, latency benchmarking, entropy comparison, class-distribution plot, preprocessing workflow, both CNNs' layer-by-layer Grad-CAM++ (ResNet layers 1–4 and EfficientNet blocks 1/3/6/8), activation strength, focus, threshold area and original TFS formula. Grad-CAM++ is computed in `src/explain.py` using gradient weighting; it is a refactored implementation, not byte-identical to the old library output. The application uses each CNN's own predicted class. The dashboard includes original MRI, CLAHE, Canny edges, combined enhancement, heatmap, thresholded attention mask, attention box, overlays, model comparisons, entropy, confidence gap, GLCM texture statistics, image-half intensity ratio and optional print-to-PDF through the browser. An added experimental occlusion test zeroes normalized values in the selected attention region; it is not a clinical ablation measurement. All model outputs are exploratory. No medical grade, diagnosis, anatomical location, tumor size or treatment recommendation is produced.
-
-See `docs/source_coverage.md` for a cell-index coverage map and deliberate exclusions. Historical aggregate outputs are in `results/` and are not new execution evidence. The saved split counts and two entropy values are preserved separately in `recorded_split_counts.csv` and `recorded_entropy.csv`. The entropy comparison is based on a single non-MRI sample and is not a validated OOD detector. The original notebook contains repeated cells and conflicting counts, as well as sensitive setup material; it is not embedded in this package. New output reports are generated under `results/run/`. Full training requires authorized datasets and the original checkpoints are not bundled; generate trusted checkpoints using the documented training command.
+The original research notebook was refactored with AI assistance. Respect coauthor attribution, dataset terms and applicable publication permissions. No open-source license or third-party reuse permission is granted by this repository.
