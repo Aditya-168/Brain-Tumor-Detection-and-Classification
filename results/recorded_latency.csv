@@ -1,0 +1,4 @@
+configuration,mean_ms,std_ms,hardware
+efficientnet,153.76,108.00,CPU
+resnet,278.07,114.35,CPU
+ensemble_sequential,299.95,59.41,CPU

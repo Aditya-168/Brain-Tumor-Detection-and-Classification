@@ -1,0 +1,5 @@
+source,n,accuracy_pct,macro_f1,macro_auc
+kaggle,701,98.4,0.985,0.999
+brisc,123,100.0,1.000,
+mendeley,589,99.8,0.998,1.000
+merged,1413,99.2,0.991,1.000

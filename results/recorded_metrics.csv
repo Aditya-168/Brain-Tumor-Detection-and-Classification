@@ -1,0 +1,4 @@
+model,best_validation_accuracy_percent,test_accuracy_percent,recorded_test_images
+EfficientNet-B0,99.57416607523066,98.79688605803256,1413
+ResNet-50,99.21930447125621,98.6553432413305,1413
+Stacking ensemble,,99.15074309978769,1413
